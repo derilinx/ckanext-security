@@ -1,43 +1,18 @@
 # encoding: utf-8
 
-from __future__ import print_function
 import datetime
 import logging
-import pyotp
-import sys
+from typing import Optional
 
-from ckan import model
-from ckan.model import DomainObject, User
-from ckan.model.meta import metadata, mapper
+import pyotp
+import sqlalchemy as sa
+from sqlalchemy.orm import Mapped
+
+from ckan.model import User
+from ckan.model.base import ActiveRecordMixin
 from ckan.plugins import toolkit
-from sqlalchemy import Table, Column, types
 
 log = logging.getLogger(__name__)
-user_security_totp = None
-
-
-def db_setup():
-    if user_security_totp is None:
-        define_security_tables()
-
-    metadata.create_all(model.meta.engine)
-
-
-def define_security_tables():
-    global user_security_totp
-    if user_security_totp is not None:
-        return
-    user_security_totp = Table(
-        'user_security_totp', metadata,
-        Column('id', types.Integer, primary_key=True),
-        Column('user_id', types.UnicodeText, default=u''),
-        Column('secret', types.UnicodeText, default=u''),
-        Column('last_successful_challenge', types.DateTime))
-
-    mapper(
-        SecurityTOTP,
-        user_security_totp
-    )
 
 
 class ReplayAttackException(Exception):
@@ -45,7 +20,21 @@ class ReplayAttackException(Exception):
     pass
 
 
-class SecurityTOTP(DomainObject):
+class SecurityTOTP(ActiveRecordMixin, toolkit.BaseModel):
+    __table__ = sa.Table(
+        "user_security_totp",
+        toolkit.BaseModel.metadata,
+        sa.Column("id", sa.Integer, primary_key=True),
+        sa.Column("user_id", sa.UnicodeText, default=""),
+        sa.Column("secret", sa.UnicodeText, default=""),
+        sa.Column("last_successful_challenge", sa.DateTime),
+    )
+
+    id: Mapped[int]
+    user_id: Mapped[str]
+    secret: Mapped[str]
+    last_successful_challenge: Mapped[Optional[datetime.datetime]]
+
     @classmethod
     def create_for_user(cls, user_name):
         """
@@ -126,4 +115,4 @@ class SecurityTOTP(DomainObject):
             .format(self.user_id, self.last_successful_challenge)
 
     def __str__(self):
-        return self.__repr__().encode('ascii', 'ignore')
+        return self.__repr__()

@@ -177,10 +177,12 @@ pip install -e git+https://github.com/data-govt-nz/ckanext-security.git#egg=ckan
 pip install -r ckanext-security/requirements.txt # or requirements-py2.txt if running Python 2.7 still
 ```
 
-You need to migrate the database in order to enable the Two Factor Auth. This command is idempotent, it will not modify the database if run again once the table exists.
+You need to migrate the database in order to enable the Two Factor Auth:
 ```shell
-ckan -c /PATH_TO_YOUR_INI_FILE/FILENAME.ini security migrate
+ckan -c /PATH_TO_YOUR_INI_FILE/FILENAME.ini db upgrade -p security
 ```
+
+Sites that previously created the table with the old `ckan security migrate` command can run the same command: the migration detects the existing table and only records the migration as applied.
 
 Finally, add `security` to `ckan.plugins` in your config file.
 

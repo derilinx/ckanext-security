@@ -4,7 +4,6 @@ import ckan.plugins as p
 from ckanext.security import schema as ext_schema
 from ckan.plugins import toolkit as tk
 from ckan.logic import schema as core_schema
-from ckanext.security.model import define_security_tables
 from ckanext.security.resource_upload_validator import (
     validate_upload
 )
@@ -28,8 +27,6 @@ class CkanSecurityPlugin(MixinPlugin, p.SingletonPlugin):
     # BEGIN Hooks for IConfigurer
 
     def update_config(self, config):
-        define_security_tables()  # map security models to db schema
-
         # Add validation for unchangeable usernames
         core_schema.user_edit_form_schema = \
             ext_schema.user_edit_form_schema(core_schema.user_edit_form_schema)
