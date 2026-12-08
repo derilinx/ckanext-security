@@ -84,12 +84,19 @@ class SecurityTOTP(ActiveRecordMixin, toolkit.BaseModel):
         result = totp.verify(code, valid_window=1)
         if result and not verify_only:
             # check for replay attack...
-            if self.last_successful_challenge\
-                    and totp.at(self.last_successful_challenge) == code:
+            # last_successful_challenge is stored as a naive UTC datetime,
+            # but pyotp treats naive datetimes as local time, so make it
+            # explicitly UTC before generating the code for that moment
+            last_challenge = self.last_successful_challenge
+            if last_challenge and last_challenge.tzinfo is None:
+                last_challenge = last_challenge.replace(
+                    tzinfo=datetime.timezone.utc)
+            if last_challenge and totp.at(last_challenge) == code:
                 raise ReplayAttackException(
                     "the replay code has already been used")
 
-            self.last_successful_challenge = datetime.datetime.utcnow()
+            self.last_successful_challenge = datetime.datetime.now(
+                datetime.timezone.utc).replace(tzinfo=None)
             self.save()
         else:
             log.debug("Failed to verify the totp code")
